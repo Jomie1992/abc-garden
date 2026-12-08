@@ -56,6 +56,13 @@ Tap the sliders button at the top right of the home screen.
   - Android: **Settings › Accessibility › Text-to-speech** lets you download Google's higher-quality voices.
 - **Letter sounds in your voice (recommended):** computer voices can't say phonics sounds cleanly. Tap a letter, say its sound straight away ("b", not "bee"), and tap again to stop. Pip will use your recording from then on. Recordings stay on that tablet only.
 
+## Privacy
+
+- **Voice recordings never leave the tablet.** They're saved in the tablet browser's own storage (IndexedDB), not uploaded anywhere and not part of this repository. Deleting the app or clearing the browser's site data removes them.
+- Stars and settings are also stored only on the tablet.
+- The page has a Content Security Policy that only lets it talk to its own site. Its one outside request is for the Google Fonts lettering. It has no analytics, no tracking and no accounts.
+- Pip's computer voice is the tablet's own text-to-speech. Voices labelled "Online" or "Natural" may be produced by the voice provider (such as Microsoft or Google), which means Pip's prompt text ("Find the letter that says b") is sent to them. Your recordings never are.
+
 ## Updating the app
 
 Change the files, upload them to GitHub again, and open `sw.js` and change `abc-garden-v2` to `abc-garden-v3` (and so on). That tells tablets to fetch the new version. Close and reopen the app on the tablet to see it.
