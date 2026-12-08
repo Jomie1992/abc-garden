@@ -6,7 +6,7 @@
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>Pip's ABC Garden</title>
-<meta name="claude:search" content="A bright, playful phonics reading and writing app for young children aged about four. Kids trace letters with a finger, find letters by their sound, match pictures to first sounds, build and read three-letter words by blending sounds, and doodle freely, while a friendly orange bird called Pip reads every prompt aloud. A grown-up can record the letter sounds in their own voice. Each correct answer earns a star that grows a flower in the garden.">
+<meta name="claude:search" content="A bright, playful phonics reading and writing app for young children aged about four. Kids trace letters with a finger, find letters by their sound, match pictures to first sounds, build and read words of three to six letters by blending sounds, or spell a hidden word by ear, and doodle freely, while a friendly orange bird called Pip reads every prompt aloud. A grown-up can record the letter sounds in their own voice. Each correct answer earns a star that grows a flower in the garden.">
 <meta name="theme-color" content="#bfe8ff">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="icons/icon-192.png">
@@ -102,6 +102,8 @@ main{overflow-y:auto;overflow-x:hidden;display:flex;flex-direction:column}
 .tile{width:clamp(76px,14vw,112px);height:clamp(76px,14vw,112px);border-radius:22px;border:3px solid var(--edge);box-shadow:0 6px 0 var(--edge);display:grid;place-items:center;font-size:clamp(48px,9vw,76px);font-weight:700;color:var(--plum);transition:transform .15s}
 .tile:active{transform:translateY(4px);box-shadow:0 2px 0 var(--edge)}
 .slot{width:clamp(76px,14vw,112px);height:clamp(76px,14vw,112px);border-radius:22px;border:3px dashed var(--edge);display:grid;place-items:center;font-size:clamp(48px,9vw,76px);font-weight:700;color:var(--pale);background:var(--soft)}
+.tiles.fit{gap:12px;--s:clamp(44px,calc((min(100vw,1240px) - 2*max(16px,3vw) - (var(--n) - 1)*12px)/var(--n)),112px)}
+.fit .tile,.fit .slot{width:var(--s);height:var(--s);font-size:calc(var(--s)*.66);border-radius:calc(var(--s)*.2)}
 .slot.on{background:#ffc93c;border-style:solid;color:var(--plum);animation:pop2 .3s}
 @keyframes pop2{50%{transform:scale(1.15)}}
 .pics{display:flex;gap:clamp(12px,3vw,30px);justify-content:center;flex-wrap:wrap}
@@ -154,6 +156,10 @@ select{font:inherit;font-size:16px;min-height:44px;border:3px solid var(--edge);
     <div class="opt"><span>Tapping a letter will</span><div class="seg" id="segrec"><button data-v="rec">Record</button><button data-v="play">Play</button></div></div>
     <div class="recs" id="recs"></div>
     <div class="opt"><span></span><button class="btn ghost" id="rclear">Delete my recordings</button></div>
+    <h3>Word games</h3>
+    <div class="opt"><span>Word length (Build and Read)</span><div class="seg" id="seglen"><button data-v="3">3</button><button data-v="4">4</button><button data-v="5">5</button><button data-v="6">6</button></div></div>
+    <div class="opt"><span>Build: hide the word (listen and spell)</span><div class="seg" id="seghide"><button data-v="0">Show</button><button data-v="1">Hide</button></div></div>
+    <p class="note">With the word hidden, Pip says the word and each sound, and your child picks the letter for it from just the letters they need.</p>
     <div class="opt"><span>Sound effects</span><div class="seg" id="segsfx"><button data-v="1">On</button><button data-v="0">Off</button></div></div>
     <div class="opt"><span id="gcount">Garden</span><button class="btn ghost" id="reset">Clear garden</button></div>
     <button class="btn" id="close">Done</button>
@@ -163,11 +169,18 @@ select{font:inherit;font-size:16px;min-height:44px;border:3px solid var(--edge);
 <script>
 {
 const $=s=>document.querySelector(s);
-const S={stars:0,cs:'upper',voice:true,sfx:true,ti:0,mode:'sounds',vname:''};
+const S={stars:0,cs:'upper',voice:true,sfx:true,ti:0,mode:'sounds',vname:'',len:3,hide:false};
 try{Object.assign(S,JSON.parse(localStorage.getItem('pip-abc')||'{}'))}catch(e){}
 const save=()=>{try{localStorage.setItem('pip-abc',JSON.stringify(S))}catch(e){}};
 const ABC=[['a','apple','🍎'],['b','ball','⚽'],['c','cat','🐱'],['d','dog','🐶'],['e','egg','🥚'],['f','fish','🐟'],['g','goat','🐐'],['h','hat','🎩'],['i','insect','🐛'],['j','juice','🧃'],['k','kite','🪁'],['l','lion','🦁'],['m','moon','🌙'],['n','nose','👃'],['o','octopus','🐙'],['p','pig','🐷'],['q','queen','👸'],['r','rabbit','🐰'],['s','sun','🌞'],['t','tree','🌳'],['u','umbrella','☂️'],['v','van','🚐'],['w','whale','🐳'],['x','box','📦'],['y','yo-yo','🪀'],['z','zebra','🦓']];
-const CVC=[['cat','🐱'],['dog','🐶'],['pig','🐷'],['sun','🌞'],['hat','🎩'],['bus','🚌'],['bed','🛏️'],['cup','☕'],['fox','🦊'],['bug','🐛'],['van','🚐'],['box','📦'],['hen','🐔'],['web','🕸️'],['pen','🖊️'],['bat','🦇'],['net','🥅'],['map','🗺️'],['jet','✈️']];
+const W3=[['cat','🐱'],['dog','🐶'],['pig','🐷'],['sun','🌞'],['hat','🎩'],['bus','🚌'],['bed','🛏️'],['cup','☕'],['fox','🦊'],['bug','🐛'],['van','🚐'],['box','📦'],['hen','🐔'],['web','🕸️'],['pen','🖊️'],['bat','🦇'],['net','🥅'],['map','🗺️'],['jet','✈️']];
+const W4=[['frog','🐸'],['crab','🦀'],['drum','🥁'],['milk','🥛'],['tent','⛺'],['flag','🚩'],['sled','🛷'],['gift','🎁'],['hand','✋'],['plug','🔌'],['duck','🦆'],['sock','🧦'],['lock','🔒'],['swim','🏊']];
+const W5=[['plant','🪴'],['truck','🚚'],['skunk','🦨'],['clock','🕰️'],['brick','🧱'],['camel','🐫'],['robot','🤖'],['lemon','🍋'],['melon','🍈'],['tulip','🌷'],['panda','🐼'],['salad','🥗']];
+const W6=[['rocket','🚀'],['magnet','🧲'],['jacket','🧥'],['carrot','🥕'],['parrot','🦜'],['dragon','🐉'],['button','🔘'],['tennis','🎾'],['bucket','🪣'],['muffin','🧁'],['rabbit','🐰'],['kitten','🐱'],['basket','🧺']];
+const WORDS={3:W3,4:W4,5:W5,6:W6};
+const words=()=>WORDS[S.len]||W3;
+/* sound out a word: one sound for a double letter (rabbit) and for ck (duck) */
+const blend=w=>[...w].filter((l,i,a)=>l!==a[i-1]&&!(l==='c'&&a[i+1]==='k')).map(l=>`/${l}/`).join(', ');
 const TWIN={b:'d',d:'b',p:'q',q:'p',m:'n',n:'m',u:'n',h:'n',v:'w',w:'v',i:'l',l:'i',a:'o',o:'a',c:'e',e:'c'};
 const PRAISE=['Brilliant!','Well done!','Amazing!','You did it!','Super star!','Hooray!','Fantastic!'];
 const CRAY=['#e2453c','#ff8a1f','#2f9e44','#3d6bff','#8b4dff','#e83e9c','#2a2150'];
@@ -330,24 +343,29 @@ function sounds(st){
 }
 /* ---------- build ---------- */
 function build(st){
-  const [w,e]=pick(CVC);const extra=shuffle('abcdefghijklmnoprstuvwz'.split('').filter(l=>!w.includes(l)))[0];
-  const tiles=shuffle([...w,extra]);let k=0;
+  const [w,e]=pick(words());const hide=S.hide;
+  const extra=shuffle('abcdefghijklmnoprstuvwz'.split('').filter(l=>!w.includes(l)))[0];
+  const tiles=shuffle(hide?[...w]:[...w,extra]);let k=0;
   const lc=S.cs==='upper'?(l=>l.toUpperCase()):(l=>l);
-  st.innerHTML=`<div class="split"><div class="hero"><span class="emo" id="be">${e}</span></div><div class="tiles" id="slots">${[...w].map(l=>`<div class="slot an">${lc(l)}</div>`).join('')}</div><div class="tiles">${tiles.map((l,i)=>`<button class="tile an" style="background:${['#ffc93c','#6fb2ff','#ff9ad5','#4fd1bd'][i]}" data-l="${l}" aria-label="Letter ${l}">${lc(l)}</button>`).join('')}</div></div>`;
-  ask(`Build the word: ${w}`,`Let's build ${w}. Find /${w[0]}/.`);
-  $('#be').onclick=()=>say(w);
+  const cols=['#ffc93c','#6fb2ff','#ff9ad5','#4fd1bd','#ff8f6b','#a88bff','#ffe08a'];
+  st.innerHTML=`<div class="split"><div class="hero"><span class="emo" id="be">${e}</span></div><div class="tiles fit" id="slots" style="--n:${w.length}">${[...w].map(l=>`<div class="slot an">${hide?'':lc(l)}</div>`).join('')}</div><div class="tiles fit" style="--n:${tiles.length}">${tiles.map((l,i)=>`<button class="tile an" style="background:${cols[i%cols.length]}" data-l="${l}" aria-label="Letter ${l}">${lc(l)}</button>`).join('')}</div></div>`;
+  const prompt=()=>hide?`${w}. Listen. Find /${w[k]}/.`:`Find /${w[k]}/.`;
+  $('#bub').textContent=hide?'Listen to the word. Which sound comes next?':`Build the word: ${w}`;
+  again=()=>say(k<w.length?prompt():w);say(hide?`Listen. ${w}. ${w}. Can you spell ${w}? Find /${w[0]}/.`:`Let's build ${w}. Find /${w[0]}/.`);
+  $('#be').onclick=()=>say(hide&&k<w.length?prompt():w);
   st.querySelectorAll('.tile').forEach(b=>b.onclick=()=>{if(k>=w.length)return;const l=b.dataset.l;
-    if(l===w[k]){const s=$('#slots').children[k];s.classList.add('on');b.style.visibility='hidden';k++;tick();
-      if(k===w.length)win(`${[...w].map(x=>'/'+x+'/').join(', ')}. ${w}! ${pick(PRAISE)}`,()=>build(st),1600);else say(`/${l}/. Now find /${w[k]}/.`)}
-    else{b.classList.remove('no');void b.offsetWidth;b.classList.add('no');boop();say(`That's /${l}/. Find /${w[k]}/.`)}});
+    if(l===w[k]){const s=$('#slots').children[k];s.textContent=lc(l);s.classList.add('on');b.style.visibility='hidden';k++;tick();
+      if(k===w.length)win(`${blend(w)}. ${w}! ${pick(PRAISE)}`,()=>build(st),1600);else say(`/${l}/. Now find /${w[k]}/.`)}
+    else if(PH[l]===PH[w[k]]){b.classList.remove('no');void b.offsetWidth;b.classList.add('no');say(`Nearly! ${NAME(l)} and ${NAME(w[k])} both say /${w[k]}/. Here it's ${NAME(w[k])}.`)}
+    else{b.classList.remove('no');void b.offsetWidth;b.classList.add('no');boop();say(`That's /${l}/. Listen: /${w[k]}/.`)}});
 }
 /* ---------- read ---------- */
 function read(st){
-  const pool=shuffle(CVC);const w=pool[0];const opts=shuffle(pool.slice(0,3));
+  const pool=shuffle(words());const w=pool[0];const opts=shuffle(pool.slice(0,3));
   const lc=S.cs==='upper'?(l=>l.toUpperCase()):(l=>l);
-  st.innerHTML=`<div class="split"><button class="rd word an" id="rw" aria-label="Sound out the word">${[...w[0]].map(l=>`<span>${lc(l)}</span>`).join('')}</button><div class="pics">${opts.map(o=>`<button class="pbtn emo" data-w="${o[0]}" aria-label="Picture ${o[0]}">${o[1]}</button>`).join('')}</div></div>`;
+  st.innerHTML=`<div class="split"><button class="rd word an" id="rw" aria-label="Sound out the word">${[...w[0]].map((l,i,a)=>`<span${l===a[i-1]||(l==='c'&&a[i+1]==='k')?' data-q="1"':''}>${lc(l)}</span>`).join('')}</button><div class="pics">${opts.map(o=>`<button class="pbtn emo" data-w="${o[0]}" aria-label="Picture ${o[0]}">${o[1]}</button>`).join('')}</div></div>`;
   ask('Read the word. Tap its picture!','Can you read this word? Tap the picture that matches. Tap the word for help.');let ok=false;
-  let busy=false;$('#rw').onclick=async()=>{if(busy)return;busy=true;for(const s of $('#rw').children){s.classList.add('lit');await say(`/${s.textContent.toLowerCase()}/`);await new Promise(r=>setTimeout(r,250));s.classList.remove('lit')}busy=false};
+  let busy=false;$('#rw').onclick=async()=>{if(busy)return;busy=true;for(const s of $('#rw').children){s.classList.add('lit');await say(s.dataset.q?'':`/${s.textContent.toLowerCase()}/`);await new Promise(r=>setTimeout(r,250));s.classList.remove('lit')}busy=false};
   st.querySelectorAll('.pbtn').forEach(b=>b.onclick=()=>{if(ok)return;
     if(b.dataset.w===w[0]){ok=true;b.style.background='#ffc93c';win(`${pick(PRAISE)} You read ${w[0]}!`,()=>read(st),2400)}
     else{b.classList.remove('no');void b.offsetWidth;b.classList.add('no');boop();say(`That's ${b.dataset.w}. Try again!`)}});
@@ -357,7 +375,7 @@ const sheet=$('#sheet');
 let recMode='rec',rec=null;
 const CAN_REC=!!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia&&window.MediaRecorder);
 const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-const syncSheet=()=>{const m={segcase:S.cs,segmode:S.mode,segvoice:S.voice?'1':'0',segsfx:S.sfx?'1':'0',segrec:recMode};for(const id in m)$('#'+id).querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===m[id]));$('#gcount').textContent=`Garden: ${S.stars} flower${S.stars===1?'':'s'}`;$('#reset').textContent='Clear garden';$('#rclear').textContent='Delete my recordings'};
+const syncSheet=()=>{const m={segcase:S.cs,segmode:S.mode,segvoice:S.voice?'1':'0',segsfx:S.sfx?'1':'0',segrec:recMode,seglen:String(S.len),seghide:S.hide?'1':'0'};for(const id in m)$('#'+id).querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===m[id]));$('#gcount').textContent=`Garden: ${S.stars} flower${S.stars===1?'':'s'}`;$('#reset').textContent='Clear garden';$('#rclear').textContent='Delete my recordings'};
 function fillVoices(){const s=$('#vsel');if(!HAS_TTS||!voices.length){s.innerHTML='<option>Default voice</option>';s.disabled=true;return}s.disabled=false;s.innerHTML=voices.map(v=>`<option value="${esc(v.name)}"${v===voice?' selected':''}>${goodV(v)?'★ ':''}${esc(v.name.replace(/^(Microsoft|Google) /,''))} (${esc(v.lang)})</option>`).join('')}
 function fillRecs(){$('#recs').innerHTML='abcdefghijklmnopqrstuvwxyz'.split('').map(l=>`<button class="rec an${REC[l]?' has':''}${rec&&rec.l===l?' live':''}" data-l="${l}" aria-label="Letter ${l}${REC[l]?', recorded':''}">${l}</button>`).join('')}
 function openSheet(){stopAll();syncSheet();fillVoices();fillRecs();sheet.classList.add('open');$('.panel').scrollTop=0;$('#close').focus({preventScroll:true})}
@@ -379,6 +397,8 @@ $('#recs').onclick=async e=>{const b=e.target.closest('.rec');if(!b)return;const
 $('#rclear').onclick=async e=>{if(e.target.textContent!=='Tap again to delete'){e.target.textContent='Tap again to delete';return}try{await db.clear()}catch(err){}for(const k in REC){URL.revokeObjectURL(REC[k]);delete REC[k]}fillRecs();syncSheet()};
 $('#segcase').onclick=e=>{const v=e.target.dataset?.v;if(v){S.cs=v;S.ti=0;save();syncSheet()}};
 $('#segvoice').onclick=e=>{const v=e.target.dataset?.v;if(v){S.voice=v==='1';save();syncSheet();if(S.voice)say('Hello!')}};
+$('#seglen').onclick=e=>{const v=e.target.dataset?.v;if(v){S.len=+v;save();syncSheet()}};
+$('#seghide').onclick=e=>{const v=e.target.dataset?.v;if(v){S.hide=v==='1';save();syncSheet()}};
 $('#segsfx').onclick=e=>{const v=e.target.dataset?.v;if(v){S.sfx=v==='1';save();syncSheet();tick()}};
 $('#reset').onclick=e=>{if(e.target.textContent!=='Tap again to clear'){e.target.textContent='Tap again to clear';return}S.stars=0;save();syncSheet()};
 $('#close').onclick=()=>{if(rec)rec.stop();sheet.classList.remove('open');home()};

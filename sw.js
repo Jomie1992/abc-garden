@@ -1,6 +1,6 @@
 // Pip's ABC Garden offline support.
 // Bump VERSION whenever you change any file, so tablets pick up the new copy.
-const VERSION = 'abc-garden-v3';
+const VERSION = 'abc-garden-v4';
 const CORE = ['./', 'index.html', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
