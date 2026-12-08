@@ -80,6 +80,7 @@ main{overflow-y:auto;overflow-x:hidden;display:flex;flex-direction:column}
 .pic .an{font-size:30px;font-weight:700}
 .pic .an i{font-style:normal;color:#e2453c}
 .row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.tcase button{min-width:52px;font-size:24px;font-weight:700}
 .sw{width:48px;height:48px;border-radius:50%;border:3px solid var(--edge)}
 .sw[aria-pressed=true]{box-shadow:0 0 0 4px var(--card),0 0 0 7px var(--edge)}
 /* choices */
@@ -132,7 +133,7 @@ select{font:inherit;font-size:16px;min-height:44px;border:3px solid var(--edge);
 .btn{min-height:48px;border-radius:16px;border:3px solid var(--edge);padding:8px 18px;font-weight:700;background:#ffc93c;color:var(--plum)}
 .btn.ghost{background:transparent;color:var(--ink)}
 #cf{position:fixed;inset:0;pointer-events:none;z-index:9}
-@media(max-width:760px){.trace{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}.tside{flex-direction:row;align-items:stretch}.pic{flex:1;grid-template-columns:auto auto;gap:12px}.pic .emo{font-size:52px}}
+@media(max-width:760px){.trace{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}.tside{flex-direction:row;flex-wrap:wrap;align-items:center;gap:10px}.pic{flex:1 1 200px;grid-template-columns:auto auto;gap:12px;padding:6px 12px}.pic .emo{font-size:44px}.pic .an{font-size:26px}.tside .row{flex:none}}
 @media(max-width:600px){.games{grid-template-columns:repeat(2,minmax(0,1fr))}.card{min-height:128px}.hello .pip{width:64px;height:64px}.pipb{width:60px;height:60px}.top h1{font-size:22px}.ib{width:46px;height:46px}.garden{height:110px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
@@ -283,25 +284,39 @@ function pad(st,guide){
   return P;
 }
 function trace(st){
-  const seq=traceSeq();const P=pad(st);let L,info,F,base,cap,xh,desc,mask=[],done=false,nudged=false;
+  const seq=traceSeq();const P=pad(st);let L,info,F,base,cap,xh,desc,mask=[],cells=[],near=null,miss=[],showMiss=false,done=false,nudged=false;
   const side=$('#side');
   P.layout=()=>{const c=document.createElement('canvas').getContext('2d');c.font='400 100px Andika';const m=k=>c.measureText(k);
     const capR=m('H').actualBoundingBoxAscent/100||.68,dR=m('g').actualBoundingBoxDescent/100||.24,xR=m('x').actualBoundingBoxAscent/100||.48,wR=Math.max(m('W').width,m('m').width)/100||.9;
     F=Math.min(P.H*.78/(capR+dR),P.W*.8/wR);cap=capR*F;desc=dR*F;xh=xR*F;base=(P.H-(cap+desc))/2+cap;P.lw=Math.max(14,F*.13);
     const o=document.createElement('canvas');o.width=Math.ceil(P.W);o.height=Math.ceil(P.H);const oc=o.getContext('2d');oc.font=`400 ${F}px Andika`;oc.textAlign='center';oc.fillText(L,P.W/2,base);
-    const d=oc.getImageData(0,0,o.width,o.height).data;mask=[];for(let y=0;y<o.height;y+=3)for(let x=0;x<o.width;x+=3)if(d[(y*o.width+x)*4+3]>128)mask.push(x,y);done=false;nudged=false;P.lock=false};
+    const d=oc.getImageData(0,0,o.width,o.height).data;mask=[];for(let y=0;y<o.height;y+=3)for(let x=0;x<o.width;x+=3)if(d[(y*o.width+x)*4+3]>128)mask.push(x,y);
+    /* split the letter into small squares: every part (like the bar of an A or the dot of an i) must be traced */
+    const cz=Math.max(12,F*.1),cm=new Map();for(let i=0;i<mask.length;i+=2){const k=Math.floor(mask[i]/cz)+','+Math.floor(mask[i+1]/cz);if(!cm.has(k))cm.set(k,{x:Math.floor(mask[i]/cz)*cz,y:Math.floor(mask[i+1]/cz)*cz,s:cz,p:[]});cm.get(k).p.push(i)}
+    const big=Math.max(1,...[...cm.values()].map(c=>c.p.length));cells=[...cm.values()].filter(c=>c.p.length>=big*.25);
+    oc.lineWidth=P.lw*1.6;oc.lineJoin='round';oc.strokeText(L,P.W/2,base);near=oc.getImageData(0,0,o.width,o.height).data;
+    miss=[];showMiss=false;done=false;nudged=false;P.lock=false};
   P.draw=c=>{const x0=16,x1=P.W-16;const ln=(y,dash,a,w)=>{c.save();c.strokeStyle=`rgba(61,107,255,${a})`;c.lineWidth=w;c.setLineDash(dash);c.beginPath();c.moveTo(x0,y);c.lineTo(x1,y);c.stroke();c.restore()};
     ln(base-cap,[],.35,2);ln(base-xh,[12,10],.45,2);ln(base,[],.7,3);ln(base+desc,[],.18,2);
     c.font=`400 ${F}px Andika`;c.textAlign='center';c.fillStyle=done?'#ffe08a':cssCol('--pale');c.fillText(L,P.W/2,base);
+    if(showMiss&&!done)for(const m of miss){c.save();c.beginPath();c.rect(m.x,m.y,m.s,m.s);c.clip();c.fillStyle='#ffd000';c.fillText(L,P.W/2,base);c.restore()}
     c.save();c.setLineDash([F*.03,F*.035]);c.lineWidth=Math.max(2,F*.012);c.strokeStyle='#8b6bff';c.strokeText(L,P.W/2,base);c.restore()};
   const cover=()=>{const o=document.createElement('canvas');o.width=Math.ceil(P.W);o.height=Math.ceil(P.H);const oc=o.getContext('2d');oc.lineCap=oc.lineJoin='round';
     for(const s of P.strokes){oc.lineWidth=s.w;oc.beginPath();s.p.forEach(([x,y],i)=>i?oc.lineTo(x,y):oc.moveTo(x,y));if(s.p.length===1)oc.lineTo(s.p[0][0]+.1,s.p[0][1]);oc.stroke()}
-    const d=oc.getImageData(0,0,o.width,o.height).data;let hit=0;for(let i=0;i<mask.length;i+=2)if(d[(mask[i+1]*o.width+mask[i])*4+3]>0)hit++;return mask.length?hit/(mask.length/2):0};
-  P.up=()=>{if(done)return;const c=cover();if(c>=.62){done=true;P.lock=true;P.render();win(`${pick(PRAISE)} ${hint(L.toLowerCase(),info[1])}`,()=>go(1),1800)}else if(c>.3&&!nudged){nudged=true;say('Keep going!')}};
+    const d=oc.getImageData(0,0,o.width,o.height).data,on=i=>d[(mask[i+1]*o.width+mask[i])*4+3]>0;let hit=0;for(let i=0;i<mask.length;i+=2)if(on(i))hit++;
+    const missed=cells.filter(c=>c.p.filter(on).length<c.p.length*.3);
+    let ink=0,out=0;for(let y=0;y<o.height;y+=4)for(let x=0;x<o.width;x+=4){const j=(y*o.width+x)*4+3;if(d[j]>0){ink++;if(near[j]===0)out++}}
+    return{c:mask.length?hit/(mask.length/2):0,missed,out:ink?out/ink:0}};
+  P.up=()=>{if(done)return;const r=cover();miss=r.missed;
+    if(r.out>.55&&r.c>.4){boop();say("Oops! Let's stay on the letter. Tap the round arrow to start again.");return}
+    if(r.c>=.6&&miss.length<=1){done=true;P.lock=true;miss=[];P.render();win(`${pick(PRAISE)} ${hint(L.toLowerCase(),info[1])}`,()=>go(1),1800)}
+    else if(r.c>=.45&&miss.length){const first=!showMiss;showMiss=true;P.render();if(first)say('Nearly! Now trace the yellow part too.')}
+    else if(r.c>.3&&!nudged){nudged=true;say('Keep going!')}};
   const go=dir=>{S.ti=(S.ti+dir+seq.length)%seq.length;save();set()};
   const set=()=>{L=seq[S.ti%seq.length];info=ABC.find(a=>a[0]===L.toLowerCase());P.col=CRAY[S.ti%CRAY.length];
-    side.innerHTML=`<div class="pic"><span class="emo">${info[2]}</span><span class="an"><i>${info[1][0]}</i>${info[1].slice(1)}</span></div><div class="row"><button class="ib" id="tp" aria-label="Previous letter">${ico('l')}</button><button class="ib" id="tcl" aria-label="Start again">${ico('clr')}</button><button class="ib" id="tn" aria-label="Next letter">${ico('r')}</button></div>`;
-    $('#tp').onclick=()=>{tick();go(-1)};$('#tn').onclick=()=>{tick();go(1)};$('#tcl').onclick=()=>{tick();P.strokes=[];P.render()};
+    side.innerHTML=`<div class="pic"><span class="emo">${info[2]}</span><span class="an"><i>${info[1][0]}</i>${info[1].slice(1)}</span></div><div class="row"><button class="ib" id="tp" aria-label="Previous letter">${ico('l')}</button><button class="ib" id="tcl" aria-label="Start again">${ico('clr')}</button><button class="ib" id="tn" aria-label="Next letter">${ico('r')}</button></div><div class="row"><div class="seg tcase">${[['upper','A','Capital letters'],['lower','a','Small letters'],['both','Aa','Capital and small letters']].map(([v,t,n])=>`<button class="an" data-cs="${v}" aria-label="${n}" aria-pressed="${S.cs===v}">${t}</button>`).join('')}</div></div>`;
+    $('#tp').onclick=()=>{tick();go(-1)};$('#tn').onclick=()=>{tick();go(1)};$('#tcl').onclick=()=>{tick();P.strokes=[];miss=[];showMiss=false;P.render()};
+    side.querySelectorAll('[data-cs]').forEach(b=>b.onclick=()=>{tick();const i=ABC.findIndex(a=>a[0]===L.toLowerCase()),up=L!==L.toLowerCase();S.cs=b.dataset.cs;S.ti=S.cs==='both'?i*2+(up?0:1):i;save();game('trace')});
     side.querySelector('.pic').onclick=()=>say(hint(L.toLowerCase(),info[1]));
     ask(`Trace the letter ${L} with your finger.`,`Trace the letter ${NAME(L.toLowerCase())}. ${hint(L.toLowerCase(),info[1])}`);
     if(P.W)P.size()};
