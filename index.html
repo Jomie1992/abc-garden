@@ -276,7 +276,7 @@ function pad(st,guide){
   const cv=$('#tc'),box=cv.parentElement,ctx=cv.getContext('2d');const P={strokes:[],cur:null,col:CRAY[0],W:0,H:0,lw:14,draw:null,up:null,lock:false};
   const pt=e=>{const r=cv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
   P.render=()=>{const d=devicePixelRatio||1;ctx.setTransform(d,0,0,d,0,0);ctx.clearRect(0,0,P.W,P.H);P.draw&&P.draw(ctx);ctx.lineCap=ctx.lineJoin='round';for(const s of P.strokes){ctx.strokeStyle=s.c;ctx.lineWidth=s.w;ctx.beginPath();s.p.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));if(s.p.length===1)ctx.lineTo(s.p[0][0]+.1,s.p[0][1]);ctx.stroke()}};
-  P.size=()=>{const r=box.getBoundingClientRect(),d=devicePixelRatio||1;P.W=r.width;P.H=r.height;cv.width=P.W*d;cv.height=P.H*d;cv.style.width=P.W+'px';cv.style.height=P.H+'px';P.strokes=[];P.layout&&P.layout();P.render()};
+  P.size=()=>{const r=box.getBoundingClientRect(),d=devicePixelRatio||1;if(!box.isConnected||r.width<2||r.height<2)return;P.W=r.width;P.H=r.height;cv.width=P.W*d;cv.height=P.H*d;cv.style.width=P.W+'px';cv.style.height=P.H+'px';P.strokes=[];P.layout&&P.layout();P.render()};
   cv.onpointerdown=e=>{if(P.lock)return;e.preventDefault();cv.setPointerCapture(e.pointerId);P.cur={c:P.col,w:P.lw,p:[pt(e)]};P.strokes.push(P.cur);P.render()};
   cv.onpointermove=e=>{if(!P.cur)return;P.cur.p.push(pt(e));P.render()};
   cv.onpointerup=cv.onpointercancel=()=>{if(!P.cur)return;P.cur=null;P.up&&P.up()};
